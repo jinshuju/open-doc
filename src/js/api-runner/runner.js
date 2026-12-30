@@ -16,6 +16,7 @@
  * 刷新或重新打开都要重填，也不经过任何第三方服务器。
  */
 
+import { fillPath } from "./parse.js";
 import { el, esc, unesc2, hlJson, hlGeneric, codeBlock, stashCopy, toast, copy, scrollToDocHeading } from "./helpers.js";
 
 const API_BASE = "https://jinshuju.net";
@@ -74,14 +75,13 @@ function gotoDoc(path) {
     return value;
   }
 
-  function builtPath() {
+  // unfilled：还没填的路径参数显示成什么，不传就留着占位符原样
+  function builtPath(unfilled) {
     var a = api();
     if (!a) return "";
-    var p = a.path;
-    document.querySelectorAll("[data-pp]").forEach(function (n) {
-      var name = n.getAttribute("data-pp");
-      var v = n.value.trim();
-      if (v) p = p.split(name).join(encodeURIComponent(v));
+    var p = fillPath(a.path, function (name) {
+      var v = paramValue("pp", name);
+      return v ? encodeURIComponent(v) : (unfilled ? unfilled(name) : name);
     });
     var qs = [];
     document.querySelectorAll("[data-qp]").forEach(function (n) {
@@ -288,16 +288,8 @@ function gotoDoc(path) {
       u.scrollLeft = u.scrollWidth;
       return;
     }
-    var path = builtPath();
     // 还没填的路径参数显示成 {form_token}，一眼看出是占位符而不是真值
-    var a = api();
-    if (a) {
-      (a.pathParams || []).forEach(function (p) {
-        if (!paramValue("pp", p.name)) {
-          path = path.split(p.name).join("{" + p.name.toLowerCase() + "}");
-        }
-      });
-    }
+    var path = builtPath(function (name) { return "{" + name.toLowerCase() + "}"; });
     u.textContent = API_BASE + path;
     // 放不下时保留末尾可见：路径尾部（资源、参数）比域名前缀更该被看到。
     // 想看前面往左滚即可。

@@ -101,6 +101,17 @@ function paramsFromTable(table) {
   return out;
 }
 
+// 路径里整段大写的就是占位符：FORM_TOKEN、ID
+const PLACEHOLDER = /^[A-Z][A-Z0-9_]+$/;
+
+/**
+ * 把路径里的占位符换成 valueOf(占位符名)。按整段匹配、一遍换完，
+ * 填进去的值里就算含有 ID 这样的字样，也不会被当成占位符再换一次。
+ */
+export function fillPath(path, valueOf) {
+  return path.split("/").map((seg) => (PLACEHOLDER.test(seg) ? valueOf(seg) : seg)).join("/");
+}
+
 export function parseApi(root) {
   if (!root) return null;
 
@@ -146,7 +157,7 @@ export function parseApi(root) {
   const all = paramsFromTable(nextUntilHeading(block, isTable));
 
   // URL 里的大写占位符就是 path 参数
-  const placeholders = cleanPath.match(/[A-Z][A-Z0-9_]{2,}/g) || [];
+  const placeholders = cleanPath.split("/").filter((seg) => PLACEHOLDER.test(seg));
   const query = new Set();
   const qs = urlPath.includes("?") ? urlPath.slice(urlPath.indexOf("?") + 1) : "";
   for (const kv of qs.split("&")) if (kv) query.add(kv.split("=")[0]);

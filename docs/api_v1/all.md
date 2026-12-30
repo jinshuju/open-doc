@@ -106,6 +106,46 @@ PATCH /api/v1/forms/FORM_TOKEN/evaluation_setting
 
 [查看详情](/api_v1/endpoints/update_form_evaluation_setting)
 
+### 获取提醒推送列表
+
+```
+GET /api/v1/forms/FORM_TOKEN/notification_rules
+```
+
+[查看详情](/api_v1/endpoints/get_form_notification_rules)
+
+### 获取单个提醒推送
+
+```
+GET /api/v1/forms/FORM_TOKEN/notification_rules/ID
+```
+
+[查看详情](/api_v1/endpoints/get_form_notification_rule)
+
+### 创建提醒推送
+
+```
+POST /api/v1/forms/FORM_TOKEN/notification_rules
+```
+
+[查看详情](/api_v1/endpoints/create_form_notification_rule)
+
+### 编辑提醒推送
+
+```
+PATCH /api/v1/forms/FORM_TOKEN/notification_rules/ID
+```
+
+[查看详情](/api_v1/endpoints/update_form_notification_rule)
+
+### 删除提醒推送
+
+```
+DELETE /api/v1/forms/FORM_TOKEN/notification_rules/ID
+```
+
+[查看详情](/api_v1/endpoints/delete_form_notification_rule)
+
 ## 文件夹
 
 ### 获取文件夹列表

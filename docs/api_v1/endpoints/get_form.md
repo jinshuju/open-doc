@@ -86,7 +86,6 @@ GET https://jinshuju.net/api/v1/forms/FORM_TOKEN
         "by_time_range_close_rule": null,
         "by_entries_close_rule": null,
         "show_close_count_down": false,
-        "show_form_before_open": false,
         "fill_frequency": {
             "fill_type": "unlimited",
             "condition": "",
