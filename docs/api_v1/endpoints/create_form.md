@@ -80,7 +80,7 @@ POST https://jinshuju.net/api/v1/forms
 | fields[].rating_max | 否 | Integer | 评分字段最大分（支持 3/5/10，默认 5） |
 | fields[].init_row_length | 否 | Integer | 表格题初始行数（1-5，默认 3） |
 | fields[].dimensions | 否 | Array([DimensionInput](#dimensioninput)) | 表格题列定义 |
-| setting | 否 | [FormSettingWriteInput](/api_v1/schemas/form_setting) | 表单设置对象（提交后行为、表单状态、提交限制、权限、Webhook、通知规则等）。完整字段见[表单设置 Schema](/api_v1/schemas/form_setting)。`setting.notification_rules` 用于配置企微 / 钉钉 / Webhook 类高级通知规则，详见 schema。 |
+| setting | 否 | [FormSettingWriteInput](/api_v1/schemas/form_setting) | 表单设置对象（提交后行为、表单状态、提交限制、权限等）。完整字段见[表单设置 Schema](/api_v1/schemas/form_setting)。推送数据请使用[创建提醒推送](/api_v1/endpoints/create_form_notification_rule)接口。 |
 | folder_token | 否 | String | 目标文件夹 token；设置后新表单会放入该文件夹 |
 | scene | 否 | String | 表单场景，如 `survey` 问卷、`exam` 考试；默认 `form`（普通表单） |
 | layout | 否 | String | 表单样式：`classic`（经典式，默认）每页展示全部字段；`card`（分页式）一页一题、自动翻页。见下方「分页式表单」 |

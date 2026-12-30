@@ -310,6 +310,11 @@ strong {
   font-weight: 450;
 }
 
+/* 桌面侧边栏：.menu 与主题自带样式优先级相同，谁生效取决于加载顺序，开发预览和正式构建会不一致，这里提高优先级固定下来 */
+nav.menu {
+  padding: 0.5rem 0 0.5rem 0.5rem;
+}
+
 .menu__list .menu__list {
   margin-top: 0.125rem;
   margin-left: 0.75rem;

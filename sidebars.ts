@@ -53,6 +53,17 @@ const sidebars: SidebarsConfig = {
                 },
                 {
                   type: 'category',
+                  label: '提醒推送',
+                  items: [
+                    'api_v1/endpoints/get_form_notification_rules',
+                    'api_v1/endpoints/get_form_notification_rule',
+                    'api_v1/endpoints/create_form_notification_rule',
+                    'api_v1/endpoints/update_form_notification_rule',
+                    'api_v1/endpoints/delete_form_notification_rule',
+                  ],
+                },
+                {
+                  type: 'category',
                   label: '视图',
                   items: [
                     'api_v1/endpoints/get_form_views',

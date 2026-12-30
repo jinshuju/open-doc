@@ -1,6 +1,6 @@
 # API V1 表单设置 Schema
 
-> 通过 [编辑表单](/api_v1/endpoints/update_form) / [创建表单](/api_v1/endpoints/create_form) / [获取表单](/api_v1/endpoints/get_form) 等接口，以及 MCP `edit_form` / `get_form` / `create_form` 工具，都可以使用下面的表单设置字段。读写 key 保持一致；omitted 的 key 不会被修改。
+> 通过 [编辑表单](/api_v1/endpoints/update_form) / [创建表单](/api_v1/endpoints/create_form) / [获取表单](/api_v1/endpoints/get_form) 等接口，以及 MCP `edit_form` / `get_form` / `create_form` 工具，都可以使用下面的表单设置字段。读写 key 保持一致，但 `entry_post_url`、`post_new_entry`、`post_updated_entry` 例外：获取表单会返回，创建 / 编辑表单不能设置，见「[Webhook / 集成](#webhook--集成)」。omitted 的 key 不会被修改。
 
 所有字段都位于请求/响应的 `setting` 对象下（除提及的除外）。
 
@@ -25,7 +25,6 @@
         },
         "by_entries_close_rule": { "limit": 200 },
         "show_close_count_down": true,
-        "show_form_before_open": false,
 
         "fill_frequency": {
             "fill_type": "repeatable",
@@ -38,11 +37,7 @@
 
         "password_required": true,
         "access_password": "abc123",
-        "allowed_audience": "public",
-
-        "entry_post_url": "https://example.com/webhook",
-        "post_new_entry": true,
-        "post_updated_entry": false
+        "allowed_audience": "public"
     }
 }
 ```
@@ -74,7 +69,6 @@
 | by_time_range_close_rule.end_time | ISO 8601 时间串 | 表单停止收集时间。 |
 | by_entries_close_rule.limit | Integer | 达到该提交数后自动停止收集。 |
 | show_close_count_down | Bool | 在表单上显示关闭倒计时；需配合 `by_time_range_close_rule` 或 `daily_repeat_close_rule`，否则保存时会被静默重置为 `false`。 |
-| show_form_before_open | Bool | 未到开放时间前是否预览表单；同上需配合时间类关闭规则。 |
 
 ## 提交限制（次数 / IP / 字段限填）
 
@@ -99,24 +93,49 @@
 
 ## Webhook / 集成
 
+以下三个字段对应后台表单设置的「数据推送」。它们不能通过创建 / 编辑表单接口设置，传入会返回 400，请改用 `PATCH /api/v1/forms/FORM_TOKEN/setting`，字段放在请求体最外层，不包在 `setting` 中：
+
+```
+PATCH https://jinshuju.net/api/v1/forms/FORM_TOKEN/setting
+
+{
+    "entry_post_url": "https://example.com/webhook",
+    "post_new_entry": true,
+    "post_updated_entry": false
+}
+```
+
 | 参数名称 | 类型 | 说明 |
 | ------ | ------ | ------ |
 | entry_post_url | String | Webhook 接收地址。传空字符串可以清除（即关闭 webhook）。Webhook 的实际投递仍受套餐限制。 |
 | post_new_entry | Bool | 是否在新建数据时触发 webhook（默认 `true`）。设为 `false` 可在保留地址的同时暂停新建触发。 |
 | post_updated_entry | Bool | 是否在更新数据时触发 webhook（默认 `false`）。 |
 
+新接入推荐使用[提醒推送](/api_v1/endpoints/create_form_notification_rule)的 `WEBHOOK` 方式。两者相互独立，同时开启会各推送一次：
+
+| 对比项 | 数据推送（以上三个字段） | 提醒推送（`WEBHOOK`） |
+| ------ | ------ | ------ |
+| 接收地址 | 每张表单一个 | 可以创建多条规则，推送到不同地址 |
+| 触发方式 | 新增、修改数据 | 新增、修改数据，满足条件的数据，或定时 |
+| 请求头 | 带 `X-Requested-By: jinshuju`；配置了签名密钥时带签名 `X-Jinshuju-Sign` | 不带这两个请求头 |
+| 推送内容 | 默认不含 `info_*` 元信息（填写时长、设备、系统、浏览器、地区、IP）；在后台「数据推送」中勾选「允许推送填写设备、操作系统和浏览器等信息」后包含 | 始终包含 `info_*` 元信息，其中有填写者的 IP 和地区 |
+
+其余推送字段两者相同，格式见 [Webhook 数据格式](/webhook/data_format)。两者的超时时间和重试间隔也不同。
+
 ## 通知规则（notification_rules）
 
-`setting.notification_rules` 用于配置企微 / 钉钉 / Webhook 类高级通知规则。每条规则在表单提交后触发，把数据推送到指定地址。
+`setting.notification_rules` 用于在创建 / 编辑表单时一并设置企微 / 钉钉 / Webhook 类提醒推送规则。每条规则在表单提交后触发，把数据推送到指定地址。
 
-> **REPLACE 语义**：`update` 接口里只要传了 `notification_rules` 字段（哪怕是空数组 `[]`），都会先**清空当前 API 创建的所有通知规则**再重建。如不希望覆盖现有规则，请省略 `notification_rules` 字段；后台手工配置的规则不会被清。
+> **推荐使用独立接口**：[创建提醒推送](/api_v1/endpoints/create_form_notification_rule)等接口支持全部推送方式、推送条件和定时发送，并且可以单独增改一条规则。`setting.notification_rules` 仅在请求不带 `Jinshuju-Version` 请求头时可用；带 `Jinshuju-Version: 2026-11-12` 时传入会返回 400。
+
+> **REPLACE 语义**：`update` 接口里只要传了 `notification_rules` 字段（哪怕是空数组 `[]`），都会先**清空表单现有的提醒推送规则**再重建，包括通过独立接口和后台新版页面创建的规则，也包括短信、邮件等其他推送方式；只有后台旧版页面创建的规则不受影响。如不希望覆盖现有规则，请省略 `notification_rules` 字段。
 
 ```json
 "notification_rules": [
   {
     "approach": "WXWORK",
     "url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx",
-    "content": "新报名：{{field_1}}（{{field_2}}）",
+    "content": "新报名：$(field_1)（$(field_2)）",
     "trigger_scope": "all_new",
     "enabled": true
   },
@@ -133,12 +152,12 @@
 | ------ | ------ | ------ | ------ |
 | approach | 是 | String | 通知方式：`WXWORK`（企业微信）、`DING_TALK`（钉钉）、`WEBHOOK`（自定义 Webhook） |
 | url | 是 | String | 接收地址。每种 approach 对应固定的目标平台 URL 格式 |
-| content | 否 | String | 通知正文模板。可使用 `{{field_X}}` 引用字段值 |
+| content | 否 | String | 通知正文模板。可使用 `$(field_X)` 引用字段值 |
 | trigger_scope | 否 | String | 触发范围。默认 `all_new`（每条新提交都触发） |
-| mentioned_mobile_list | 否 | Array&lt;String&gt; | 被提及的手机号列表（仅 `DING_TALK` 等支持 `@` 用户的渠道有效） |
+| mentioned_mobile_list | 否 | Array&lt;String&gt; | 被提及的手机号列表（仅 `WXWORK`、`DING_TALK` 有效） |
 | enabled | 否 | Bool | 是否启用。默认 `true` |
 
-> 短信、邮件、微信一次性订阅等需要收件人 / 模板的通知形式（`SMS` / `EMAIL` / `WEIXIN_ONETIME` 等）目前不支持通过 v1 API 配置，需登录后台或使用专门的接口。
+> `setting.notification_rules` 不支持短信、邮件和微信一次性订阅消息（`SMS` / `EMAIL` / `WEIXIN_ONETIME`），请使用[创建提醒推送](/api_v1/endpoints/create_form_notification_rule)接口。
 
 ## 错误处理
 
